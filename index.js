@@ -26,12 +26,29 @@ app.post('/user', async (req, res) => {
     }
 });
 
-app.get('/user', async (req, res) => {
+// app.get('/user', async (req, res) => {
+//     try {
+//         const tasks = await Task.find();
+//         res.status(200).json(tasks);
+//     } catch (e) {
+//         res.status(500).json({ error: "Ошибка при получении списка задач" });
+//     }
+// });
+app.get('/user/stats', async (req, res) => {
     try {
-        const tasks = await Task.find();
-        res.status(200).json(tasks);
+        
+        const [todoCount, inProgressCount, doneCount] = await Promise.all([
+            Task.countDocuments({ status: 'todo' }),
+            Task.countDocuments({ status: 'in-progress' }),
+            Task.countDocuments({ status: 'done' })
+        ]);
+        res.json({
+            todo: todoCount,
+            inProgress: inProgressCount,
+            done: doneCount
+        });
     } catch (e) {
-        res.status(500).json({ error: "Ошибка при получении списка задач" });
+        res.status(500).json({ error: "Ошибка при расчете статистики" });
     }
 });
 
@@ -58,9 +75,6 @@ app.delete('/user/:id', async (req, res) => {
         res.status(400).json({ error: "Ошибка при удалении" });
     }
 });
-
-
-
 app.patch('/user/:id', async (req, res) => {
     try {
         const { id } = req.params;
@@ -76,6 +90,16 @@ app.patch('/user/:id', async (req, res) => {
     } catch (e) {
         res.status(400).json({ message: error });
     }
+});
+
+app.get('/user', async (req, res) => {
+    const { status } = req.query; 
+    const filter = {};
+    if (status) {
+        filter.status = status;
+    }
+    const tasks = await Task.find(filter); 
+    res.json(tasks);
 });
 
 async function startProject(){
